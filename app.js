@@ -31,6 +31,18 @@ function dayNumber(date) {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
 }
 
+// Counts weekdays only, so Saturday and Sunday map to Friday's index. Day 4 (1970-01-05) is a Monday.
+function weekdayIndex(day) {
+  const week = Math.floor((day + 3) / 7);
+  return week * 5 + Math.min(day + 3 - week * 7, 4);
+}
+
+function dateForWeekday(index) {
+  const week = Math.floor(index / 5);
+  const utc = new Date((week * 7 + (index - week * 5) - 3) * 86400000);
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
+}
+
 function quoteForDay(day) {
   return QUOTES[((day % QUOTES.length) + QUOTES.length) % QUOTES.length];
 }
@@ -40,15 +52,16 @@ let favorites = Array.isArray(stored) ? stored : [];
 let fontIndex = FONT_SIZES.findIndex((size) => size.value === load(FONT_KEY, "medium"));
 if (fontIndex < 0) fontIndex = 1;
 let todayDay = null;
-let dayOffset = 0; // 0 is today, 1 is yesterday, and so on.
+let dayOffset = 0; // Weekdays back from today (or from Friday on a weekend).
 let current = null;
 let view = "today";
 
 function renderToday() {
   const now = new Date();
   todayDay = dayNumber(now);
-  const shown = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOffset);
-  current = quoteForDay(todayDay - dayOffset);
+  const index = weekdayIndex(todayDay) - dayOffset;
+  const shown = dateForWeekday(index);
+  current = quoteForDay(index);
   $("today-date").textContent = shown.toLocaleDateString("ko-KR", {
     month: "long",
     day: "numeric",
